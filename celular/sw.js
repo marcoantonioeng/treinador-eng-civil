@@ -1,5 +1,5 @@
 /* Treinador Engenharia Civil — service worker: guarda o app no aparelho para funcionar sem internet. */
-var VERSAO = 'treinador-552e9ccee5';
+var VERSAO = 'treinador-4d073b01d3';
 var ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png',
   './icones/icone-maskable-512.png', './icones/apple-touch-icon.png', './icones/favicon-32.png'];
 

@@ -121,6 +121,14 @@
     var idx = embaralharSeed([0, 1, 2, 3, 4, 5], hashStr('missoes-' + chaveDia())).slice(0, 2);
     return [fixa].concat(idx.map(function (i) { return POOL_MISSOES[i]; }));
   }
+  // Desde o último "Reconstruir o canteiro": acertos e dias seguidos de treino que contam para o jogo.
+  function certJogo() { return Math.max(0, totais().cert - P.jogo.base.cert); }
+  function ofensivaJogo() {
+    var of = sequencia();
+    if (!P.jogo.base.desde) return of;
+    var p = P.jogo.base.desde.split('-'), ini = new Date(+p[0], +p[1] - 1, +p[2]), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    return Math.min(of, Math.round((hoje - ini) / DIA) + 1);
+  }
   function temaCompleto(id, min) { return P.jogo.estrelas[id].every(function (e) { return e >= min; }); }
   var CONQ = [
     { id: 'fundamental', nome: 'Pedra fundamental', desc: 'Conclua sua primeira fase', ok: function () { return P.jogo.stats.fases >= 1; } },
@@ -128,9 +136,9 @@
     { id: 'combo5', nome: 'Ritmo de obra', desc: 'Sequência de 5 acertos', ok: function () { return P.jogo.stats.comboMax >= 5; } },
     { id: 'combo10', nome: 'Concretagem contínua', desc: 'Sequência de 10 acertos', ok: function () { return P.jogo.stats.comboMax >= 10; } },
     { id: 'combo20', nome: 'Sem junta fria', desc: 'Sequência de 20 acertos', ok: function () { return P.jogo.stats.comboMax >= 20; } },
-    { id: 'cert50', nome: 'Diário de obra', desc: '50 itens certos', ok: function () { return totais().cert >= 50; } },
-    { id: 'cert200', nome: 'Mestre de obras', desc: '200 itens certos', ok: function () { return totais().cert >= 200; } },
-    { id: 'cert500', nome: 'As built', desc: '500 itens certos', ok: function () { return totais().cert >= 500; } },
+    { id: 'cert50', nome: 'Diário de obra', desc: '50 itens certos', ok: function () { return certJogo() >= 50; } },
+    { id: 'cert200', nome: 'Mestre de obras', desc: '200 itens certos', ok: function () { return certJogo() >= 200; } },
+    { id: 'cert500', nome: 'As built', desc: '500 itens certos', ok: function () { return certJogo() >= 500; } },
     { id: 'ofensiva3', nome: 'Desforma', desc: '3 dias seguidos de treino', ok: function () { return P.jogo.melhorOfensiva >= 3; } },
     { id: 'ofensiva7', nome: 'Cura de 7 dias', desc: '7 dias seguidos de treino', ok: function () { return P.jogo.melhorOfensiva >= 7; } },
     { id: 'ofensiva28', nome: 'fck aos 28 dias', desc: '28 dias seguidos de treino', ok: function () { return P.jogo.melhorOfensiva >= 28; } },
@@ -141,7 +149,7 @@
     { id: 'reparos10', nome: 'Manutenção corretiva', desc: 'Acerte 10 itens que estavam no caderno de erros', ok: function () { return P.jogo.stats.reparados >= 10; } },
     { id: 'maratona15', nome: 'Turno dobrado', desc: '15 acertos em uma só maratona', ok: function () { return P.jogo.recordeAcertos >= 15; } },
     { id: 'simulado', nome: 'Ensaio de carga', desc: 'Entregue um simulado completo', ok: function () { return P.jogo.stats.simulados >= 1; } },
-    { id: 'parecer', nome: 'Parecer técnico', desc: 'Envie uma questão discursiva', ok: function () { return P.disc.length >= 1; } },
+    { id: 'parecer', nome: 'Parecer técnico', desc: 'Envie uma questão discursiva', ok: function () { return P.disc.length > P.jogo.base.disc; } },
     { id: 'ponto', nome: 'Ponto batido', desc: 'Complete um Desafio do dia', ok: function () { return P.jogo.stats.desafios >= 1; } }
   ];
 
@@ -153,7 +161,8 @@
     TEMAS.forEach(function (t) { e[t.id] = FASES[t.id].map(function () { return 0; }); });
     return { xp: 0, estrelas: e, recorde: 0, recordeAcertos: 0, melhorOfensiva: 0,
       stats: { rapidas: 0, comboMax: 0, fases: 0, perfeitas: 0, reparados: 0, desafios: 0, simulados: 0 },
-      dia: novoDiaJogo(''), conquistas: {}, ultimoTema: null };
+      dia: novoDiaJogo(''), conquistas: {}, ultimoTema: null,
+      base: { cert: 0, disc: 0, desde: '' } }; // base: marco do último "Reconstruir o canteiro"
   }
   function sanearJogo(o) {
     var j = novoJogo();
@@ -173,6 +182,7 @@
     }
     if (o.conquistas && typeof o.conquistas === 'object') CONQ.forEach(function (c) { if (o.conquistas[c.id]) j.conquistas[c.id] = String(o.conquistas[c.id]); });
     if (typeof o.ultimoTema === 'string' && nomeTema[o.ultimoTema]) j.ultimoTema = o.ultimoTema;
+    if (o.base && typeof o.base === 'object') j.base = { cert: num(o.base.cert), disc: num(o.base.disc), desde: typeof o.base.desde === 'string' ? o.base.desde : '' };
     return j;
   }
   // O formato (v: 1) é o mesmo da versão anterior do treinador; o jogo entra como um campo a mais.
@@ -364,8 +374,8 @@
     var chaves = Object.keys(P.dias).sort();
     if (chaves.length > 400) chaves.slice(0, chaves.length - 400).forEach(function (c) { delete P.dias[c]; });
     // ofensiva: o primeiro item do dia mantém a sequência de dias
-    var of = sequencia();
-    if (of > P.jogo.melhorOfensiva) P.jogo.melhorOfensiva = of;
+    var of = sequencia(), ofJ = ofensivaJogo();
+    if (ofJ > P.jogo.melhorOfensiva) P.jogo.melhorOfensiva = ofJ;
     if (d.n === 1) avisar('chama', 'Ofensiva: ' + of + (of === 1 ? ' dia' : ' dias seguidos'));
     return it;
   }
@@ -817,9 +827,11 @@
         '<label><input type="checkbox" id="opt-just"' + (P.cfg.lerJust ? ' checked' : '') + '> Ler a justificativa em voz alta</label>' +
         '<span id="sync" class="sync">' + esc(textoSync()) + '</span>' +
       '</div>' + painelCopia() + '<div class="perigo">' +
-        (confirmarApagar
-          ? '<span>Apagar todo o histórico, caixas de revisão, simulados, níveis, estrelas e conquistas? Isso não pode ser desfeito.</span><button class="btn-perigo forte" id="btn-apagar-sim">Apagar progresso</button><button class="btn-mini" id="btn-apagar-nao">Cancelar</button>'
-          : '<button class="btn-perigo" id="btn-apagar">Recomeçar do zero</button>') +
+        (confirmarApagar === 'canteiro'
+          ? '<span>Zerar estrelas, XP, nível, conquistas e recordes? O Desempenho diário, os itens vistos, as caixas de revisão e o caderno de erros continuam. Isso não pode ser desfeito.</span><button class="btn-perigo forte" id="btn-canteiro-sim">Reconstruir o canteiro</button><button class="btn-mini" id="btn-apagar-nao">Cancelar</button>'
+          : confirmarApagar
+          ? '<span>Apagar todo o histórico, inclusive o Desempenho diário, caixas de revisão, simulados, níveis, estrelas e conquistas? Isso não pode ser desfeito.</span><button class="btn-perigo forte" id="btn-apagar-sim">Apagar progresso</button><button class="btn-mini" id="btn-apagar-nao">Cancelar</button>'
+          : '<button class="btn-perigo" id="btn-canteiro">Reconstruir o canteiro</button><button class="btn-perigo" id="btn-apagar">Recomeçar do zero</button>') +
       '</div></details>' +
       '<p class="nota-metodo">Como funciona: cada item tem ' + TEMPO + ' segundos. Acertos seguidos multiplicam os pontos (até ×5) e responder mais rápido rende bônus. Por trás do jogo, cada item fica numa caixa de revisão de 0 a 5: acerto com certeza sobe uma caixa e espaça a próxima revisão (1, 3, 7, 16 e 35 dias); acerto com dúvida mantém o item em revisão diária; erro ou branco devolve o item à caixa 0 e ao caderno de erros. Nos itens Certo/Errado vale o método Cebraspe: cada erro anula um acerto e o branco não pontua nem desconta.</p>';
 
@@ -847,6 +859,18 @@
     ligarPainelCopia();
     var bA = document.getElementById('btn-apagar');
     if (bA) bA.addEventListener('click', function () { confirmarApagar = true; telaInicioMantendo(); });
+    var bC = document.getElementById('btn-canteiro');
+    if (bC) bC.addEventListener('click', function () { confirmarApagar = 'canteiro'; telaInicioMantendo(); });
+    var bCS = document.getElementById('btn-canteiro-sim');
+    if (bCS) bCS.addEventListener('click', function () {
+      // novo jogo; Desempenho diário (dias, log), itens, simulados e discursivas ficam
+      var diaAtual = P.jogo.dia; // missões de hoje seguem como estão (não pagam de novo)
+      P.jogo = novoJogo();
+      P.jogo.base = { cert: totais().cert, disc: P.disc.length, desde: chaveDia() };
+      P.jogo.dia = diaAtual;
+      combo = 0; confirmarApagar = false; salvar(); telaInicio();
+      avisar('check', 'Canteiro reconstruído', 'Desempenho diário mantido');
+    });
     var bS = document.getElementById('btn-apagar-sim');
     if (bS) bS.addEventListener('click', function () {
       var cfg = P.cfg; P = novoProgresso(); P.cfg = cfg; combo = 0; confirmarApagar = false; salvar(); telaInicio();
