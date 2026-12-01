@@ -1412,7 +1412,7 @@
       '<div class="certeza"><span>Antes de responder:</span><span class="seg-ctl" role="group" aria-label="Grau de certeza">' +
         '<button id="cz-sim" aria-pressed="true">Tenho certeza</button><button id="cz-nao" class="duvida" aria-pressed="false">Dúvida / chute</button></span><span class="atalhos"><kbd>D</kbd> alterna</span></div>' +
       resp +
-      '<button class="btn-branco" data-r="B">Deixar em branco</button>' +
+      '<button class="btn-branco" data-r="BR">Deixar em branco</button>' +
       '</article><div id="area-correcao"></div>';
 
     function marcarCerteza(v) {
@@ -1430,7 +1430,8 @@
       respondida = true;
       var tempo = Math.round((Date.now() - t0) / 1000);
       if (simulado) {
-        var resultado = (r === 'B' || r === 'T') ? 'B' : (r === q.gabarito ? 'C' : 'E');
+        // 'BR' = em branco, 'T' = tempo esgotado (não usar 'B', que é alternativa)
+        var resultado = (r === 'BR' || r === 'T') ? 'B' : (r === q.gabarito ? 'C' : 'E');
         registrar(q, resultado, sessao.certeza);
         if (resultado === 'C') sessao.acertos++;
         sessao.respostas.push({ q: q, marcada: r, resultado: resultado, tempo: tempo, certeza: sessao.certeza, pts: 0 });
@@ -1472,7 +1473,7 @@
   }
 
   function corrigir(q, marcada, tempo, restante) {
-    var s = sessao, resultado = (marcada === 'B' || marcada === 'T') ? 'B' : (marcada === q.gabarito ? 'C' : 'E');
+    var s = sessao, resultado = (marcada === 'BR' || marcada === 'T') ? 'B' : (marcada === q.gabarito ? 'C' : 'E');
     var antes = statItem(q.id), eraErro = !!(antes && antes.ult !== 'C');
     var pts = 0, mult = 1, perdeuVida = false, consertou = false;
     rolarDia();
@@ -1498,7 +1499,7 @@
       var r = b.getAttribute('data-r');
       b.disabled = true;
       if (r === q.gabarito) b.classList.add('gab');
-      if (r === marcada && r !== 'B') b.classList.add('escolhida');
+      if (r === marcada && r !== 'BR') b.classList.add('escolhida');
       if (q.tipo === 'ME' && r === marcada && r !== q.gabarito) b.classList.add('marcada-errada');
     });
     var br = app.querySelector('.btn-branco'); if (br) br.hidden = true;
@@ -1507,11 +1508,11 @@
 
     var titulo, classe, fala;
     if (marcada === 'T') { titulo = 'Tempo esgotado'; classe = 'branco'; fala = 'Tempo esgotado.'; }
-    else if (marcada === 'B') { titulo = 'Item deixado em branco'; classe = 'branco'; fala = 'Item em branco.'; }
+    else if (marcada === 'BR') { titulo = 'Item deixado em branco'; classe = 'branco'; fala = 'Item em branco.'; }
     else if (resultado === 'C') { titulo = s.certeza ? 'Resposta correta' : 'Correta, mas no chute'; classe = 'ok'; fala = 'Resposta correta!'; }
     else { titulo = s.certeza ? 'Resposta errada' : 'Errada · chute'; classe = 'erro'; fala = 'Resposta errada.'; }
     var gabTxt = q.tipo === 'CE' ? (q.gabarito === 'C' ? 'Certo' : 'Errado') : 'letra ' + q.gabarito;
-    var sua = (marcada === 'T' || marcada === 'B') ? '—' : (q.tipo === 'CE' ? (marcada === 'C' ? 'Certo' : 'Errado') : marcada);
+    var sua = (marcada === 'T' || marcada === 'BR') ? '—' : (q.tipo === 'CE' ? (marcada === 'C' ? 'Certo' : 'Errado') : marcada);
     var selo = '';
     if (resultado === 'C') selo = '<span class="ganho' + (reduzMov ? '' : ' pulso') + '">+' + fmtN(pts) + ' <small>XP' + (mult > 1 ? ' · ×' + mult : '') + '</small></span>';
     else if (perdeuVida) selo = '<span class="rot">' + ic('capacete') + ' −1 capacete · restam ' + s.vidas + '</span>';
@@ -1736,7 +1737,7 @@
     }).join('');
     var erros = rs.filter(function (r) { return r.resultado !== 'C'; });
     var revisao = erros.map(function (r) {
-      var sua = r.marcada === 'T' ? 'tempo esgotado' : r.marcada === 'B' ? 'em branco' : (r.q.tipo === 'CE' ? (r.marcada === 'C' ? 'Certo' : 'Errado') : r.marcada);
+      var sua = r.marcada === 'T' ? 'tempo esgotado' : r.marcada === 'BR' ? 'em branco' : (r.q.tipo === 'CE' ? (r.marcada === 'C' ? 'Certo' : 'Errado') : r.marcada);
       return '<details class="item"><summary>' + esc(r.q.enunciado.length > 140 ? r.q.enunciado.slice(0, 137) + '…' : r.q.enunciado) +
         ' <span class="dado">· ' + esc(rotGab(r.q)) + ' · você: ' + esc(sua) + (r.certeza ? '' : ' (chute)') + '</span></summary>' +
         (r.q.contexto ? '<p><em>' + esc(r.q.contexto) + '</em></p>' : '') +

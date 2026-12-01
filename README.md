@@ -105,6 +105,7 @@ Em 22/11/2026, 217 questões passavam do limite. `js/ajustes-leitura.js` corrige
 O app também é distribuído como APK (pacote `br.eng.treinador.engcivil`), com as questões e as fontes embutidas, funcionando sem internet. O projeto fica em `android/`.
 
 - Baixar a versão atual: https://marcoantonioeng.github.io/treinador-eng-civil/TreinadorEngCivil.apk
+- Versão 1.3 (01/12/2026): a alternativa B das questões de múltipla escolha deixa de contar como "em branco".
 - Versão 1.2 (22/11/2026): questões legíveis em até 30 s, tema Marfim & Latão e versão exibida em Ajustes.
 
 Para gerar uma versão nova:
